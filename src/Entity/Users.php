@@ -10,25 +10,32 @@ use ApiPlatform\Metadata\ApiResource;
 use App\State\UserProcessor;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
+use Symfony\Component\Serializer\Annotation\Groups;
+
 
 #[ORM\Entity(repositoryClass: UsersRepository::class)]
 #[ApiResource(
-    processor: UserProcessor::class
+    processor: UserProcessor::class,
+    normalizationContext: ['groups' => ['users:read']],
+    denormalizationContext: ['groups' => ['users:write']]
 )]
 class Users implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['users:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255, unique: true, nullable: false)]
+    #[Groups(['users:read'])]
     private string $email;
 
     #[ORM\Column(length: 255, nullable: false)]
     private string $password;
 
     #[ORM\Column]
+    #[Groups(['users:read'])]
     private \DateTimeImmutable $createdAt;
 
     /**
@@ -38,7 +45,8 @@ class Users implements UserInterface, PasswordAuthenticatedUserInterface
     private Collection $favs;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    #[Groups(['users:read'])]
     private ?Role $role = null;
 
     public function __construct()
@@ -131,11 +139,22 @@ public function eraseCredentials(): void
 }
 
 // ... ton code jusqu'à getRoles()
-
+#[Groups(['users:read'])]
 public function getRoles(): array
 {
-    // Récupère le rôle pour Symfony, par défaut ROLE_USER
-    return [$this->role?->getName() ?? 'ROLE_USER'];
+    $roles = [];
+    if ($this->role) {
+        $roles[] = $this->role->getName();
+    }
+    $roles[] = 'ROLE_USER'; // au moins un rôle par défaut
+    return array_unique($roles);
 }
+
+#[Groups(['users:read'])]
+public function getRoleName(): ?string
+{
+    return $this->role?->getName();
+}
+
 } // <-- fermeture de la classe Users
 

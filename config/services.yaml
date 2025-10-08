@@ -13,6 +13,9 @@ services:
     App\Repository\RoleRepository:
         tags: ['doctrine.repository_service']
 
+    App\Repository\UsersRepository:
+        tags: ['doctrine.repository_service']
+
     # rend toutes les classes de src/ disponibles comme services
     App\:
         resource: '../src/'
